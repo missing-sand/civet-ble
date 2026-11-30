@@ -1,0 +1,15 @@
+[project]
+name = "civet"
+version = "0.1.0"
+description = "Python interface to the Civet edging sensor"
+readme = "README.md"
+authors = [
+    { name = "missingsand", email = "missing.sand@atomicmail.io" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "bleak>=3.1.0",
+]
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"
