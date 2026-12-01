@@ -36,15 +36,22 @@ class Civet:
         self._pressure_queue: asyncio.Queue[float] = asyncio.Queue(maxsize=1)
         self._consumer_task: asyncio.Task[None] | None = None
 
-    def latch(self, callback: type[CivetCallback]) -> None:
+    def latch(
+            self,
+            callback: type[CivetCallback],
+            *args,
+            **kwargs
+    ) -> None:
         """Change the current callback instance.
 
         Args:
             callback: the new callback to implement (it must be a *class*, not
               an instance)
+            *args: additional positional arguments for the callback
+            **kwargs: additional keyword arguments for the callback
         """
         self.callback.cleanup()
-        self.callback = callback(self)
+        self.callback = callback(self, *args, **kwargs)
 
     async def connect(self) -> None:
         print(f"[Civet] Searching for device (timeout = {self.SCAN_TIMEOUT}s)...",
