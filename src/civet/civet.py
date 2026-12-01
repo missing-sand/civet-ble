@@ -32,6 +32,8 @@ class Civet:
         self.subscribed = False
         self._cleaning_up = False
         self.callback = Dummy(self)
+        self._pressure_queue = asyncio.Queue(maxsize=1)
+        self._consumer_task = None
 
     def latch(self, callback: CivetCallback):
         self.callback.cleanup()
@@ -64,6 +66,11 @@ class Civet:
             self.client = BleakClient(self.device)
             await self.client.connect()
             print("[Civet] Device connected", flush=True)
+
+            print("[Civet] Starting consumer task", flush=True)
+            self._consumer_task = asyncio.create_task(
+                self._process_pressure_queue()
+            )
 
             print("[Civet] Subscribing to pressure notification...", flush=True)
             await self.client.start_notify(
@@ -107,15 +114,28 @@ class Civet:
             byteorder="little",
             signed=True
         )
+
         pressure_kPa = raw_pressure / 100.0
-        try:
-            self.callback.pulse(pressure_kPa)
-        except Exception as exc:
-            print(
-                f"[Civet] Error while processing pressure notification: {exc}",
-                file=sys.stderr,
-                flush=True
-            )
+        
+        # Discard the last value of the queue if it hasn't been processed yet
+        if self._pressure_queue.full():
+            self._pressure_queue.get_nowait()
+            self._pressure_queue.task_done()
+        self._pressure_queue.put_nowait(pressure_kPa)
+
+    async def _process_pressure_queue(self):
+        while True:
+            pressure_kPa = await self._pressure_queue.get()
+            try:
+                await self.callback.pulse(pressure_kPa)
+            except Exception as exc:
+                print(
+                    f"[Civet] Error while processing pressure notification: {exc}",
+                    file=sys.stderr,
+                    flush=True
+                )
+            finally:
+                self._pressure_queue.task_done()
 
     async def cleanup(self):
         if self._cleaning_up:
@@ -123,6 +143,16 @@ class Civet:
         self._cleaning_up = True
         print("[Civet] Cleaning up...", flush=True)
         try:
+            if self._consumer_task is not None:
+                print("[Civet] Cancelling consumer task...", flush=True)
+                self._consumer_task.cancel()
+                try:
+                    await self._consumer_task
+                except asyncio.CancelledError:
+                    pass
+                self._consumer_task = None
+                print("[Civet] Consummer task cancelled", flush=True)
+
             client = self.client
             print("[Civet] Stopping callback...", flush=True)
             self.callback.cleanup()

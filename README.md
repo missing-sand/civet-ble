@@ -1,5 +1,18 @@
 This is a python module to connect to the Civet edging sensor by DGLab.
 
+The `Civet` class handles connecting, disconnecting and reading pressure data from the device for you.
+The device sends pressure measurements every 100ms approximately.
+The `Civet` instance redirects those pressure measurements (in kPa) to a callback instance asynchroniously.
+Using this library simply consists in deciding when to connect and disconnect the Civet, and write a custom `CivetCallback` instance implementing what to do with each received pressure measurement.
+
+## Demo
+
+The library's `__main__.py` contains a minimal demo;
+
+> `python -m civet`
+
+It should connect to an existing Civet device, read battery then print real-time pressure reading to stdout.
+
 ## Use as a class
 
 The *Civet* has the following methods;
@@ -38,16 +51,9 @@ if __name__ == "__main__":
         print("\nTerminated normally.", flush=True)
 ```
 
-## Demo
-
-The library's `__main__.py` contains a minimal demo;
-
-> `python -m civet`
-
-It should connect to an existing Civet device, read battery then print real-time pressure reading to stdout.
-
 ## Notes
 
+- Calls to the `CivetCallback` are asynchronious so as to prevent problems when the implemented callback takes longer than 100ms to process. The `Civet` stores the collected pressure data *in a queue of size 1 which is cleared every time a new pressure measurement is obtained from the device*. Consequently, if the callback takes longer than 100ms, the data points collected in the meanwhile may be lost. It has been decided so because the typical use of such library is to have a program react in real-time to the measurements, so having the freshest data is prioritary over having all the data
 - This library has been developed on Linux. While its use of the *bleak* library for bluetooth interaction should make it work also on Windows/Mac, keep in mind that it hasn't been tested on those OSes
 - This library doesn't handle the case where multiple Civet devices are reachable. The bluetooth protocol of the device doesn't seem to provide a way to distinguish between multiple devices anyway
 - While the device's documentation specifies that the device can be put in "bluetooth discovery mode" by pressing its power button five times, this manipulation appeared to be unnecessary to make this library connect with the device
