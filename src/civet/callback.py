@@ -4,7 +4,7 @@ class CivetCallback:
     new pressure measurement. This specific class is the abstract parent of
     every CivetCallback"""
     def __init__(self, civet: Civet):
-        self.civet = civet
+        self.civet: Civet = civet
 
     async def pulse(self, pressure_kpa: float):
         """This method is triggered everytime a new pressure reading is

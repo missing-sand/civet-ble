@@ -2,6 +2,7 @@ import asyncio
 import sys
 from bleak import BleakClient, BleakScanner
 from bleak.exc import BleakBluetoothNotAvailableError
+from bleak.backends.characteristic import BleakGATTCharacteristic
 
 from .exceptions import CivetError, CivetNotFoundError
 from .callback import CivetCallback, Dummy
@@ -27,19 +28,25 @@ class Civet:
     )
 
     def __init__(self):
-        self.client = None
-        self.device = None
-        self.subscribed = False
-        self._cleaning_up = False
-        self.callback = Dummy(self)
-        self._pressure_queue = asyncio.Queue(maxsize=1)
-        self._consumer_task = None
+        self.client: BleakClient | None = None
+        self.device: BLEDevice | None = None
+        self.subscribed: bool = False
+        self._cleaning_up: bool = False
+        self.callback: CivetCallback = Dummy(self)
+        self._pressure_queue: asyncio.Queue[float] = asyncio.Queue(maxsize=1)
+        self._consumer_task: asyncio.Task[None] | None = None
 
-    def latch(self, callback: CivetCallback):
+    def latch(self, callback: type[CivetCallback]) -> None:
+        """Change the current callback instance.
+
+        Args:
+            callback: the new callback to implement (it must be a *class*, not
+              an instance)
+        """
         self.callback.cleanup()
         self.callback = callback(self)
 
-    async def connect(self):
+    async def connect(self) -> None:
         print(f"[Civet] Searching for device (timeout = {self.SCAN_TIMEOUT}s)...",
               flush=True)
         try:
@@ -94,7 +101,7 @@ class Civet:
             await self.cleanup()
             raise
 
-    async def quit(self):
+    async def quit(self) -> None:
         cleanup_task = asyncio.create_task(self.cleanup())
 
         try:
@@ -103,7 +110,10 @@ class Civet:
             await cleanup_task
             raise
 
-    def pressure_notification_handler(self, sender, data: bytearray):
+    def pressure_notification_handler(
+        self,
+        sender: BleakGATTCharacteristic,
+        data: bytearray) -> None:
         # Pressure messages start with 0xD0
         if len(data) != 17 or data[0] != 0xD0:
             return
@@ -123,7 +133,7 @@ class Civet:
             self._pressure_queue.task_done()
         self._pressure_queue.put_nowait(pressure_kPa)
 
-    async def _process_pressure_queue(self):
+    async def _process_pressure_queue(self) -> None:
         while True:
             pressure_kPa = await self._pressure_queue.get()
             try:
@@ -137,7 +147,7 @@ class Civet:
             finally:
                 self._pressure_queue.task_done()
 
-    async def cleanup(self):
+    async def cleanup(self) -> None:
         if self._cleaning_up:
             return
         self._cleaning_up = True
