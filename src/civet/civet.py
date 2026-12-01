@@ -108,7 +108,7 @@ class Civet:
             await self.cleanup()
             raise
 
-    async def quit(self) -> None:
+    async def disconnect(self) -> None:
         cleanup_task = asyncio.create_task(self.cleanup())
 
         try:

@@ -1,6 +1,6 @@
 [project]
 name = "civet"
-version = "0.3.0"
+version = "0.4.0"
 description = "Python interface to the Civet edging sensor"
 readme = "README.md"
 authors = [

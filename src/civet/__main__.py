@@ -14,7 +14,7 @@ async def main():
         await asyncio.Event().wait()
 
     finally:
-        await civet.quit()
+        await civet.disconnect()
 
 if __name__ == "__main__":
     try:

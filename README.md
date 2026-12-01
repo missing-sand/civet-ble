@@ -19,7 +19,7 @@ The *Civet* has the following methods;
 - `connect()`: tries to connect to an existing device. Make sure bluetooth and your device is on
 - `latch(CivetCallback)`: defines the Civet's callback function
 - `get_battery_level()`: gets the battery level (0-100)
-- `quit()`: trigger's the cleanup procedure
+- `disconnect()`: trigger's the cleanup procedure
 
 A *CivetCallback* has the following methods;
 - `pulse(pressure)`: triggered every time the Civet receives a pressure measurement from the sensor. It receives `pressure` in kPa.
@@ -42,7 +42,7 @@ async def main():
         await civet.connect()
         await asyncio.Event().wait()
     finally:
-        await civet.quit()
+        await civet.disconnect()
 
 if __name__ == "__main__":
     try:
