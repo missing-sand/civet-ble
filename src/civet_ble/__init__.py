@@ -1,4 +1,4 @@
-from .civet import Civet
+from .civet_ble import Civet
 from .exceptions import CivetError, CivetNotFoundError
 from .callback import CivetCallback, Dummy, PrintToStdout
 

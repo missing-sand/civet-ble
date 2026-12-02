@@ -1,5 +1,5 @@
 import asyncio
-from civet import Civet
+from civet_ble import Civet
 from .callback import PrintToStdout
 
 async def main():

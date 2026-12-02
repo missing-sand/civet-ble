@@ -9,7 +9,7 @@ Using this library simply consists in deciding when to connect and disconnect th
 
 The library's `__main__.py` contains a minimal demo;
 
-> `python -m civet`
+> `python -m civet_ble`
 
 It should connect to an existing Civet device, read battery then print real-time pressure reading to stdout.
 
@@ -29,7 +29,7 @@ Example;
 
 ```
 import asyncio
-from civet import Civet, CivetCallback
+from civet_ble import Civet, CivetCallback
 
 class MyCallback(CivetCallback):
     def pulse(self, pressure: float):
